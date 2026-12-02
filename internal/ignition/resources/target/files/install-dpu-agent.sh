@@ -39,7 +39,7 @@ if is_zero_trust; then
     done
 
     cd /tmp
-    dnf download dpu-agent --disablerepo=* --repofrompath=zt-agentrepo,"$BFBRegistryURL/rpm/" || install_error "dnf download dpu-agent from bfb-registry failed"
+    dnf download dpu-agent --disablerepo=* --repofrompath=zt-agentrepo,"$BFBRegistryURL/rpm/" --enablerepo=zt-agentrepo || install_error "dnf download dpu-agent from bfb-registry failed"
 else
     TIMEOUT=900
     START=$(date +%s)

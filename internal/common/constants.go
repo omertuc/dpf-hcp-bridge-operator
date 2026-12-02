@@ -27,6 +27,11 @@ const (
 
 	// CSRApprovalControllerName is the name for the CSR approval controller event recorder
 	CSRApprovalControllerName = "csr-approval-controller"
+
+	// DPUAgentCredentialPurposeLabel identifies DCRs used for DPU Agent bootstrap.
+	DPUAgentCredentialPurposeLabel = "provisioning.dpu.hcp.io/credential-purpose"
+	DPUAgentCredentialPurpose      = "dpu-agent-bootstrap"
+	DPUAgentCredentialModeDCR      = "DPUServiceCredentialRequest"
 )
 
 // AnnotationPrefix is the domain prefix for all labels and annotations owned by this operator.

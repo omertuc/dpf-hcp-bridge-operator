@@ -92,6 +92,13 @@ type DPUServiceCredentialRequestSpec struct {
 	// +optional
 	TargetCluster *NamespacedName `json:"targetCluster,omitempty"`
 
+	// Server optionally overrides the API server URL used in the generated credential.
+	// It sets kubeconfig's server or tokenFile's service host and port.
+	// If omitted, the URL is taken from the target cluster kubeconfig or local service address.
+	// +optional
+	// +kubebuilder:validation:Format=uri
+	Server string `json:"server,omitempty"`
+
 	// Type is the type of the secret that will be created.
 	// The supported types are `kubeconfig` and `tokenFile`.
 	// If `kubeconfig` is selected, the secret will contain a kubeconfig file,

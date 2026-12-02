@@ -30,6 +30,7 @@ import (
 	"k8s.io/apimachinery/pkg/labels"
 	"k8s.io/apimachinery/pkg/runtime"
 	utilruntime "k8s.io/apimachinery/pkg/util/runtime"
+	kubernetesclient "k8s.io/client-go/kubernetes"
 	clientgoscheme "k8s.io/client-go/kubernetes/scheme"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/cache"
@@ -52,6 +53,7 @@ import (
 	"github.com/rh-ecosystem-edge/dpf-hcp-provisioner-operator/internal/controller/bfocplookup"
 	"github.com/rh-ecosystem-edge/dpf-hcp-provisioner-operator/internal/controller/csrapproval"
 	"github.com/rh-ecosystem-edge/dpf-hcp-provisioner-operator/internal/controller/dpucluster"
+	"github.com/rh-ecosystem-edge/dpf-hcp-provisioner-operator/internal/controller/dpucredential"
 	"github.com/rh-ecosystem-edge/dpf-hcp-provisioner-operator/internal/controller/dpuservicetemplate"
 	"github.com/rh-ecosystem-edge/dpf-hcp-provisioner-operator/internal/controller/finalizer"
 	"github.com/rh-ecosystem-edge/dpf-hcp-provisioner-operator/internal/controller/hostedcluster"
@@ -244,6 +246,11 @@ func main() {
 		setupLog.Error(err, "unable to start manager")
 		os.Exit(1)
 	}
+	managementClusterClientset, err := kubernetesclient.NewForConfig(mgr.GetConfig())
+	if err != nil {
+		setupLog.Error(err, "unable to create management-cluster Kubernetes client")
+		os.Exit(1)
+	}
 
 	client := mgr.GetClient()
 	scheme := mgr.GetScheme()
@@ -337,6 +344,26 @@ func main() {
 		Approver: csrApprover,
 	}).SetupWithManager(mgr); err != nil {
 		setupLog.Error(err, "unable to create controller", "controller", "CSRApproval")
+		os.Exit(1)
+	}
+
+	// Setup DPU Agent CSR approval on the management cluster. This is separate
+	// from the HostedCluster kubelet CSR approver above.
+	if err := (&csrapproval.ManagementClusterCSRReconciler{
+		Client:        client,
+		APIReader:     mgr.GetAPIReader(),
+		KubernetesAPI: managementClusterClientset,
+	}).SetupWithManager(mgr); err != nil {
+		setupLog.Error(err, "unable to create controller", "controller", "ManagementClusterCSRApproval")
+		os.Exit(1)
+	}
+
+	// Create DPU-scoped DCRs for DPF to resolve through DPU owner references.
+	if err := (&dpucredential.CredentialReconciler{
+		Client: client,
+		Scheme: scheme,
+	}).SetupWithManager(mgr); err != nil {
+		setupLog.Error(err, "unable to create controller", "controller", "DPUAgentCredential")
 		os.Exit(1)
 	}
 
